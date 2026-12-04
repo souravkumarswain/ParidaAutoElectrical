@@ -355,6 +355,37 @@
       },
       "required": ["email", "role", "createdAt"]
     },
+    "AdminEmailMember": {
+      "title": "Admin Team Email Entry",
+      "description": "Authorized Google/Gmail account added from Settings for Admin Console access.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 150
+        },
+        "name": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "manager"]
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 150
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "name", "role", "addedBy", "createdAt"]
+    },
     "StoreConfig": {
       "title": "Store Contact Configuration",
       "description": "Public business contact info for Parida Auto Electrical WhatsApp and Email order routing.",
@@ -420,6 +451,10 @@
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminUser" },
       "description": "Admin authorization list."
+    },
+    "/adminEmails/{emailId}": {
+      "schema": { "$ref": "#/entities/AdminEmailMember" },
+      "description": "Email-based Admin Team authorization list managed from Admin Settings."
     },
     "/storeConfig/{configId}": {
       "schema": { "$ref": "#/entities/StoreConfig" },

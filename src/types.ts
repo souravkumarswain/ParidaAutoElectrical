@@ -111,6 +111,15 @@ export interface StoreConfig {
   updatedAt?: Timestamp;
 }
 
+export interface AdminTeamMember {
+  id: string;
+  email: string;
+  name: string;
+  role: 'owner' | 'manager';
+  addedBy: string;
+  createdAt?: Timestamp;
+}
+
 export interface CartItem {
   part: Part;
   qty: number;

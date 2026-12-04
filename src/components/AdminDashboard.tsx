@@ -20,10 +20,13 @@ import {
   Upload,
   Pencil,
   Image as ImageIcon,
+  ShieldCheck,
+  UserPlus,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
-import { PART_CATEGORIES, VEHICLE_MAKES, VEHICLE_YEARS } from '../data/partsCatalog';
+import { ADMIN_OWNER_EMAIL, PART_CATEGORIES, VEHICLE_MAKES, VEHICLE_YEARS } from '../data/partsCatalog';
 import type {
+  AdminTeamMember,
   CustomerFootfall,
   Order,
   OrderStatus,
@@ -45,6 +48,7 @@ interface AdminDashboardProps {
   firestorePartsCount: number;
   orders: Order[];
   customers: CustomerFootfall[];
+  adminTeam: AdminTeamMember[];
   storeConfig: StoreConfig;
   onSignIn: () => Promise<void>;
   onSignOut: () => Promise<void>;
@@ -58,6 +62,12 @@ interface AdminDashboardProps {
   onDeletePart: (partId: string) => Promise<void>;
   onUpdateOrderStatus: (orderId: string, status: OrderStatus) => Promise<void>;
   onSaveStoreConfig: (config: Omit<StoreConfig, 'updatedAt'>) => Promise<void>;
+  onAddAdminMember: (payload: {
+    email: string;
+    name: string;
+    role: 'owner' | 'manager';
+  }) => Promise<void>;
+  onRemoveAdminMember: (emailId: string) => Promise<void>;
 }
 
 type AdminTab = 'notifications' | 'inventory' | 'customers' | 'settings';
@@ -174,6 +184,7 @@ export function AdminDashboard({
   firestorePartsCount,
   orders,
   customers,
+  adminTeam,
   storeConfig,
   onSignIn,
   onSignOut,
@@ -184,6 +195,8 @@ export function AdminDashboard({
   onDeletePart,
   onUpdateOrderStatus,
   onSaveStoreConfig,
+  onAddAdminMember,
+  onRemoveAdminMember,
 }: AdminDashboardProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>('notifications');
   const [statusFilter, setStatusFilter] = useState<'All' | OrderStatus>('All');
@@ -230,6 +243,13 @@ export function AdminDashboard({
   const [cfgEmail, setCfgEmail] = useState(storeConfig.ownerEmail);
   const [cfgAddress, setCfgAddress] = useState(storeConfig.address);
   const [cfgSaved, setCfgSaved] = useState(false);
+
+  // Admin Team State
+  const [teamEmail, setTeamEmail] = useState('');
+  const [teamName, setTeamName] = useState('');
+  const [teamRole, setTeamRole] = useState<'owner' | 'manager'>('manager');
+  const [teamError, setTeamError] = useState('');
+  const [addingTeamMember, setAddingTeamMember] = useState(false);
 
   const filteredInventory = useMemo(() => {
     const q = inventorySearch.trim().toLowerCase();
@@ -702,6 +722,26 @@ export function AdminDashboard({
     setCfgSaved(true);
   };
 
+  const handleAddTeamSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setTeamError('');
+    setAddingTeamMember(true);
+    try {
+      await onAddAdminMember({
+        email: teamEmail,
+        name: teamName,
+        role: teamRole,
+      });
+      setTeamEmail('');
+      setTeamName('');
+      setTeamRole('manager');
+    } catch (err) {
+      setTeamError(err instanceof Error ? err.message : 'Unable to add team email.');
+    } finally {
+      setAddingTeamMember(false);
+    }
+  };
+
   const excelUpdateCount = excelPreview?.filter((r) => Boolean(r.existingPart)).length || 0;
   const excelCreateCount = excelPreview?.filter((r) => !r.existingPart).length || 0;
 
@@ -825,7 +865,7 @@ export function AdminDashboard({
             }`}
           >
             <Settings className="w-4 h-4" />
-            Notification Channels
+            Settings &amp; Admin Team
           </button>
         </div>
 
@@ -1419,97 +1459,231 @@ export function AdminDashboard({
           </div>
         )}
 
-        {/* TAB 4: OWNER WHATSAPP & EMAIL SETTINGS */}
+        {/* TAB 4: OWNER WHATSAPP, EMAIL SETTINGS & ADMIN TEAM */}
         {activeTab === 'settings' && (
-          <form
-            onSubmit={handleSaveSettings}
-            className="bg-white border border-slate-200 rounded-xl p-6 max-w-2xl space-y-4"
-          >
-            <div>
-              <h2 className="font-display text-lg font-bold text-slate-900">
-                Owner WhatsApp, Email &amp; Footer Details
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Controls where checkout order alerts are routed and what appears in the site footer.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Shop Name</label>
-                <input
-                  type="text"
-                  required
-                  value={cfgShopName}
-                  onChange={(e) => setCfgShopName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Display Counter Phone
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={cfgPhone}
-                  onChange={(e) => setCfgPhone(e.target.value)}
-                  className="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Owner WhatsApp (Digits with Country Code)
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={cfgWhatsapp}
-                  onChange={(e) => setCfgWhatsapp(e.target.value)}
-                  placeholder="919861045210"
-                  className="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Owner Notification Email
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={cfgEmail}
-                  onChange={(e) => setCfgEmail(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Workshop Address
-              </label>
-              <textarea
-                rows={2}
-                required
-                value={cfgAddress}
-                onChange={(e) => setCfgAddress(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
-              />
-            </div>
-
-            {cfgSaved && (
-              <p className="text-xs font-semibold text-emerald-700">
-                Store contact configuration saved to Firestore.
-              </p>
-            )}
-
-            <button
-              type="submit"
-              className="px-5 py-2.5 bg-slate-900 hover:bg-amber-600 text-white text-sm font-semibold rounded-lg min-h-[44px] cursor-pointer"
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <form
+              onSubmit={handleSaveSettings}
+              className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-6 space-y-4"
             >
-              Save Notification Channels
-            </button>
-          </form>
+              <div>
+                <h2 className="font-display text-lg font-bold text-slate-900">
+                  Owner WhatsApp, Email &amp; Footer Details
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Controls where checkout order alerts are routed and what appears in the site footer.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Shop Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={cfgShopName}
+                    onChange={(e) => setCfgShopName(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Display Counter Phone
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={cfgPhone}
+                    onChange={(e) => setCfgPhone(e.target.value)}
+                    className="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Owner WhatsApp (Digits with Country Code)
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={cfgWhatsapp}
+                    onChange={(e) => setCfgWhatsapp(e.target.value)}
+                    placeholder="919861045210"
+                    className="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Owner Notification Email
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={cfgEmail}
+                    onChange={(e) => setCfgEmail(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Workshop Address
+                </label>
+                <textarea
+                  rows={2}
+                  required
+                  value={cfgAddress}
+                  onChange={(e) => setCfgAddress(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                />
+              </div>
+
+              {cfgSaved && (
+                <p className="text-xs font-semibold text-emerald-700">
+                  Store contact configuration saved to Firestore.
+                </p>
+              )}
+
+              <button
+                type="submit"
+                className="px-5 py-2.5 bg-slate-900 hover:bg-amber-600 text-white text-sm font-semibold rounded-lg min-h-[44px] cursor-pointer"
+              >
+                Save Notification Channels
+              </button>
+            </form>
+
+            {/* Admin Team Access Panel */}
+            <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+              <div>
+                <h2 className="font-display text-lg font-bold text-slate-900">
+                  Admin Team Access (Google Accounts)
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Authorize additional Gmail or Google Workspace accounts to sign into this Admin
+                  Console, manage inventory, upload Excel sheets, and view orders.
+                </p>
+              </div>
+
+              <form onSubmit={handleAddTeamSubmit} className="space-y-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Google / Gmail Address
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={teamEmail}
+                      onChange={(e) => {
+                        setTeamError('');
+                        setTeamEmail(e.target.value);
+                      }}
+                      placeholder="e.g. partner.parida@gmail.com"
+                      className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Staff / Co-Owner Name
+                    </label>
+                    <input
+                      type="text"
+                      value={teamName}
+                      onChange={(e) => setTeamName(e.target.value)}
+                      placeholder="e.g. Rajesh Parida"
+                      className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Role</label>
+                    <select
+                      value={teamRole}
+                      onChange={(e) => setTeamRole(e.target.value as 'owner' | 'manager')}
+                      className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg"
+                    >
+                      <option value="manager">Inventory Manager</option>
+                      <option value="owner">Co-Owner</option>
+                    </select>
+                  </div>
+                </div>
+
+                {teamError && (
+                  <p className="text-xs font-medium text-red-600">{teamError}</p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={addingTeamMember}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-amber-600 disabled:bg-slate-300 text-white text-xs sm:text-sm font-semibold rounded-lg min-h-[44px] cursor-pointer"
+                >
+                  <UserPlus className="w-4 h-4" />
+                  {addingTeamMember ? 'Authorizing...' : 'Add Admin Email'}
+                </button>
+              </form>
+
+              <div className="space-y-2.5">
+                <h3 className="text-xs font-semibold text-slate-600">
+                  Authorized Admin Accounts ({1 + adminTeam.length})
+                </h3>
+
+                {/* Primary Owner Row (Protected) */}
+                <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 bg-slate-50">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <ShieldCheck className="w-4 h-4 text-amber-600 shrink-0" />
+                      <span className="text-sm font-semibold text-slate-900 truncate">
+                        Primary Store Owner
+                      </span>
+                    </div>
+                    <span className="font-mono text-xs text-slate-600 block truncate mt-0.5">
+                      {ADMIN_OWNER_EMAIL}
+                    </span>
+                  </div>
+                  <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap shrink-0">
+                    Protected
+                  </span>
+                </div>
+
+                {adminTeam.map((member) => {
+                  const isCurrentUser =
+                    (user?.email || '').trim().toLowerCase() === member.email.toLowerCase();
+                  return (
+                    <div
+                      key={member.id}
+                      className="flex items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 bg-white"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-semibold text-slate-900 truncate">
+                            {member.name || 'Team Member'}
+                          </span>
+                          <span className="text-[11px] font-medium text-amber-700 capitalize">
+                            {member.role === 'owner' ? 'Co-Owner' : 'Manager'}
+                          </span>
+                        </div>
+                        <span className="font-mono text-xs text-slate-600 block truncate mt-0.5">
+                          {member.email}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={isCurrentUser}
+                        title={
+                          isCurrentUser
+                            ? 'Signed-in account cannot remove itself'
+                            : `Remove ${member.email}`
+                        }
+                        onClick={() => onRemoveAdminMember(member.id)}
+                        className="px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 border border-red-200 rounded-lg disabled:opacity-40 cursor-pointer shrink-0"
+                      >
+                        {isCurrentUser ? 'You' : 'Remove'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
         )}
       </div>
 

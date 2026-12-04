@@ -21,6 +21,7 @@ import {
   STARTER_PARTS,
 } from './data/partsCatalog';
 import type {
+  AdminTeamMember,
   CartItem,
   CustomerFootfall,
   DeviceType,
@@ -54,6 +55,7 @@ function StorefrontApp() {
   const [firestoreReviews, setFirestoreReviews] = useState<Review[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [customers, setCustomers] = useState<CustomerFootfall[]>([]);
+  const [adminTeam, setAdminTeam] = useState<AdminTeamMember[]>([]);
   const [storeConfig, setStoreConfig] = useState<StoreConfig>(DEFAULT_STORE_CONFIG);
 
   const [activeView, setActiveView] = useState<ActiveSection>('catalog');
@@ -83,12 +85,18 @@ function StorefrontApp() {
     const unsub = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
       if (nextUser && nextUser.emailVerified) {
-        if (nextUser.email === ADMIN_OWNER_EMAIL) {
+        const lowerEmail = (nextUser.email || '').trim().toLowerCase();
+        if (lowerEmail === ADMIN_OWNER_EMAIL.toLowerCase()) {
           setIsAdmin(true);
         } else {
           try {
-            const adminSnap = await getDoc(doc(db, 'admins', nextUser.uid));
-            setIsAdmin(adminSnap.exists());
+            const [adminUidSnap, adminEmailSnap] = await Promise.all([
+              getDoc(doc(db, 'admins', nextUser.uid)),
+              lowerEmail ? getDoc(doc(db, 'adminEmails', lowerEmail)) : Promise.resolve(null),
+            ]);
+            setIsAdmin(
+              adminUidSnap.exists() || Boolean(adminEmailSnap && adminEmailSnap.exists())
+            );
           } catch {
             setIsAdmin(false);
           }
@@ -236,6 +244,7 @@ function StorefrontApp() {
     if (!authReady || !user) {
       setOrders([]);
       setCustomers([]);
+      setAdminTeam([]);
       return;
     }
 
@@ -264,6 +273,7 @@ function StorefrontApp() {
     );
 
     let unsubCustomers: (() => void) | undefined;
+    let unsubAdminTeam: (() => void) | undefined;
     if (isAdmin) {
       const custQuery = query(collection(db, 'customers'), orderBy('updatedAt', 'desc'));
       unsubCustomers = onSnapshot(
@@ -279,11 +289,30 @@ function StorefrontApp() {
           handleFirestoreError(err, OperationType.LIST, 'customers');
         }
       );
+
+      const adminEmailsQuery = query(collection(db, 'adminEmails'), orderBy('createdAt', 'desc'));
+      unsubAdminTeam = onSnapshot(
+        adminEmailsQuery,
+        (snap) => {
+          const list: AdminTeamMember[] = snap.docs.map((d) => ({
+            ...(d.data() as Omit<AdminTeamMember, 'id'>),
+            id: d.id,
+          }));
+          setAdminTeam(list);
+        },
+        (err) => {
+          handleFirestoreError(err, OperationType.LIST, 'adminEmails');
+        }
+      );
+    } else {
+      setCustomers([]);
+      setAdminTeam([]);
     }
 
     return () => {
       unsubOrders();
       if (unsubCustomers) unsubCustomers();
+      if (unsubAdminTeam) unsubAdminTeam();
     };
   }, [authReady, user, isAdmin]);
 
@@ -697,6 +726,45 @@ function StorefrontApp() {
     }
   };
 
+  const handleAddAdminMember = async (payload: {
+    email: string;
+    name: string;
+    role: 'owner' | 'manager';
+  }) => {
+    const cleanEmail = payload.email.trim().toLowerCase();
+    if (!/^[^\s/]+@[^\s/]+\.[^\s/]+$/.test(cleanEmail) || cleanEmail.length > 150) {
+      throw new Error('Please enter a valid Google or Gmail address.');
+    }
+    if (cleanEmail === ADMIN_OWNER_EMAIL.toLowerCase()) {
+      throw new Error(`${ADMIN_OWNER_EMAIL} is already the Primary Owner.`);
+    }
+
+    const existing = adminTeam.find((m) => m.email.toLowerCase() === cleanEmail);
+
+    try {
+      await setDoc(doc(db, 'adminEmails', cleanEmail), {
+        email: cleanEmail,
+        name: payload.name.trim().slice(0, 80),
+        role: payload.role,
+        addedBy: (user?.email || ADMIN_OWNER_EMAIL).toLowerCase().slice(0, 150),
+        createdAt: existing?.createdAt || serverTimestamp(),
+      });
+      showToast(existing ? `Updated ${cleanEmail} role.` : `Added ${cleanEmail} to Admin Team.`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, `adminEmails/${cleanEmail}`);
+    }
+  };
+
+  const handleRemoveAdminMember = async (emailId: string) => {
+    if (emailId === ADMIN_OWNER_EMAIL.toLowerCase()) return;
+    try {
+      await deleteDoc(doc(db, 'adminEmails', emailId));
+      showToast(`Removed ${emailId} from Admin Team.`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `adminEmails/${emailId}`);
+    }
+  };
+
   const handleNavigate = (section: ActiveSection) => {
     setActiveView(section);
     if (section === 'fitment') {
@@ -740,6 +808,7 @@ function StorefrontApp() {
             firestorePartsCount={firestoreParts.length}
             orders={orders}
             customers={customers}
+            adminTeam={adminTeam}
             storeConfig={storeConfig}
             onSignIn={handleSignIn}
             onSignOut={handleSignOut}
@@ -750,6 +819,8 @@ function StorefrontApp() {
             onDeletePart={handleDeletePart}
             onUpdateOrderStatus={handleUpdateOrderStatus}
             onSaveStoreConfig={handleSaveStoreConfig}
+            onAddAdminMember={handleAddAdminMember}
+            onRemoveAdminMember={handleRemoveAdminMember}
           />
         ) : (
           <>
