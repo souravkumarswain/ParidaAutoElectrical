@@ -1,0 +1,275 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared Primitive Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'souravkumarswain96@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidPart(data) {
+      return data.keys().hasAll([
+        'name', 'category', 'brand', 'model', 'partNumber', 'catalogRef',
+        'price', 'mrp', 'stockCount', 'voltage', 'warranty', 'description',
+        'imageUrl', 'visualType', 'eligibleMakes', 'eligibleYears',
+        'eligibleVehicles', 'avgRating', 'reviewCount', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'name', 'category', 'brand', 'model', 'partNumber', 'catalogRef',
+        'price', 'mrp', 'stockCount', 'voltage', 'warranty', 'description',
+        'imageUrl', 'visualType', 'eligibleMakes', 'eligibleYears',
+        'eligibleVehicles', 'avgRating', 'reviewCount', 'createdAt', 'updatedAt'
+      ]) &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+      data.category in ['Alternators', 'Starter Motors', 'Headlamps', 'Tail Lights', 'Fog Lamps', 'Horns & Relays', 'Sensors', 'Battery & Ignition'] &&
+      data.brand is string && data.brand.size() >= 2 && data.brand.size() <= 60 &&
+      data.model is string && data.model.size() >= 2 && data.model.size() <= 80 &&
+      data.partNumber is string && data.partNumber.size() >= 3 && data.partNumber.size() <= 40 &&
+      data.catalogRef is string && data.catalogRef.size() >= 3 && data.catalogRef.size() <= 60 &&
+      data.price is number && data.price >= 0 && data.price <= 500000 &&
+      data.mrp is number && data.mrp >= 0 && data.mrp <= 500000 &&
+      data.stockCount is number && data.stockCount >= 0 && data.stockCount <= 10000 &&
+      data.voltage is string && data.voltage.size() >= 1 && data.voltage.size() <= 24 &&
+      data.warranty is string && data.warranty.size() >= 2 && data.warranty.size() <= 40 &&
+      data.description is string && data.description.size() >= 5 && data.description.size() <= 600 &&
+      data.imageUrl is string && data.imageUrl.size() <= 180000 &&
+      (data.imageUrl == '' || data.imageUrl.matches('^(https?://|/|data:image/(png|jpeg|jpg|webp|gif);base64,).*')) &&
+      data.visualType in ['photo', 'fog_lamp', 'sensor_abs', 'sensor_o2', 'battery_terminal', 'ignition_coil', 'wiper_motor', 'fuse_box'] &&
+      data.eligibleMakes is list && data.eligibleMakes.size() >= 1 && data.eligibleMakes.size() <= 10 && data.eligibleMakes[0] is string &&
+      data.eligibleYears is list && data.eligibleYears.size() >= 1 && data.eligibleYears.size() <= 25 && data.eligibleYears[0] is number &&
+      data.eligibleVehicles is list && data.eligibleVehicles.size() >= 1 && data.eligibleVehicles.size() <= 12 && data.eligibleVehicles[0] is string &&
+      data.avgRating is number && data.avgRating >= 0 && data.avgRating <= 5 &&
+      data.reviewCount is number && data.reviewCount >= 0 && data.reviewCount <= 100000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll([
+        'partId', 'userId', 'authorName', 'vehicleUsed', 'deviceType',
+        'rating', 'comment', 'verifiedBuyer', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'partId', 'userId', 'authorName', 'vehicleUsed', 'deviceType',
+        'rating', 'comment', 'verifiedBuyer', 'createdAt'
+      ]) &&
+      isValidId(data.partId) &&
+      isValidId(data.userId) &&
+      data.userId == request.auth.uid &&
+      data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80 &&
+      data.vehicleUsed is string && data.vehicleUsed.size() >= 2 && data.vehicleUsed.size() <= 80 &&
+      data.deviceType in ['Mobile', 'Tablet', 'Desktop', 'Field Technician App'] &&
+      data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+      data.comment is string && data.comment.size() >= 3 && data.comment.size() <= 600 &&
+      data.verifiedBuyer is bool &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+        'orderNumber', 'userId', 'customerName', 'customerPhone', 'workshopName',
+        'deliveryAddress', 'fulfillmentType', 'marketingOptIn', 'notes',
+        'items', 'totalAmount', 'status', 'whatsappNotified', 'emailNotified',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'orderNumber', 'userId', 'customerName', 'customerPhone', 'workshopName',
+        'deliveryAddress', 'fulfillmentType', 'marketingOptIn', 'notes',
+        'items', 'totalAmount', 'status', 'whatsappNotified', 'emailNotified',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.orderNumber is string && data.orderNumber.size() >= 8 && data.orderNumber.size() <= 24 && data.orderNumber.matches('^PAE-[0-9]{4}-[0-9]{4,6}$') &&
+      isValidId(data.userId) &&
+      data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+      data.customerPhone is string && data.customerPhone.size() >= 10 && data.customerPhone.size() <= 15 && data.customerPhone.matches('^[0-9]{10,15}$') &&
+      data.workshopName is string && data.workshopName.size() <= 100 &&
+      data.deliveryAddress is string && data.deliveryAddress.size() >= 3 && data.deliveryAddress.size() <= 300 &&
+      data.fulfillmentType in ['Delivery', 'Store Pickup'] &&
+      data.marketingOptIn is bool &&
+      data.notes is string && data.notes.size() <= 300 &&
+      data.items is list && data.items.size() >= 1 && data.items.size() <= 25 && data.items[0] is map &&
+      data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 5000000 &&
+      data.status in ['New', 'Confirmed', 'Dispatched', 'Completed', 'Cancelled'] &&
+      data.whatsappNotified is bool &&
+      data.emailNotified is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll([
+        'userId', 'name', 'phone', 'workshopName', 'marketingOptIn',
+        'lastOrderNumber', 'totalOrders', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'userId', 'name', 'phone', 'workshopName', 'marketingOptIn',
+        'lastOrderNumber', 'totalOrders', 'updatedAt'
+      ]) &&
+      isValidId(data.userId) &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+      data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 15 && data.phone.matches('^[0-9]{10,15}$') &&
+      data.workshopName is string && data.workshopName.size() <= 100 &&
+      data.marketingOptIn is bool &&
+      data.lastOrderNumber is string && data.lastOrderNumber.size() <= 24 &&
+      data.totalOrders is number && data.totalOrders >= 1 && data.totalOrders <= 10000 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidStoreConfig(data) {
+      return data.keys().hasAll([
+        'shopName', 'ownerPhone', 'ownerWhatsapp', 'ownerEmail', 'address', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'shopName', 'ownerPhone', 'ownerWhatsapp', 'ownerEmail', 'address', 'updatedAt'
+      ]) &&
+      data.shopName is string && data.shopName.size() >= 2 && data.shopName.size() <= 100 &&
+      data.ownerPhone is string && data.ownerPhone.size() >= 10 && data.ownerPhone.size() <= 20 &&
+      data.ownerWhatsapp is string && data.ownerWhatsapp.size() >= 10 && data.ownerWhatsapp.size() <= 15 && data.ownerWhatsapp.matches('^[0-9]{10,15}$') &&
+      data.ownerEmail is string && data.ownerEmail.size() >= 5 && data.ownerEmail.size() <= 150 &&
+      data.address is string && data.address.size() >= 5 && data.address.size() <= 300 &&
+      data.updatedAt is timestamp;
+    }
+
+    // 1. Parts Inventory (Public Read, Admin Write, Customer Atomic Stock Decrement)
+    match /parts/{partId} {
+      allow get: if isValidId(partId);
+      allow list: if true;
+      allow create: if isAdmin() &&
+        isValidId(partId) &&
+        isValidPart(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(partId) &&
+        isValidPart(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isVerifiedUser() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['stockCount', 'updatedAt']) &&
+            incoming().stockCount >= 0 &&
+            incoming().stockCount < existing().stockCount
+          )
+        );
+      allow delete: if isAdmin() && isValidId(partId);
+    }
+
+    // 2. Public Reviews (Zero PII, Public Read, Verified User Create)
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId);
+      allow list: if true;
+      allow create: if isVerifiedUser() &&
+        isValidId(reviewId) &&
+        isValidReview(incoming()) &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/parts/$(incoming().partId));
+      allow update: if isAdmin() &&
+        isValidId(reviewId) &&
+        isValidReview(incoming()) &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(reviewId);
+    }
+
+    // 3. Orders (PII Isolated: Owner Read/Create Only, Admin Full Management)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'New' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().orderNumber == existing().orderNumber &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isVerifiedUser() &&
+            existing().userId == request.auth.uid &&
+            existing().status == 'New' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['whatsappNotified', 'emailNotified', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // 4. Customer Footfall & Marketing Registry (PII Isolated)
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId) && isSignedIn() && (customerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(customerId) &&
+        customerId == request.auth.uid &&
+        isValidCustomer(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(customerId) &&
+        isValidCustomer(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isVerifiedUser() &&
+            customerId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'workshopName', 'marketingOptIn', 'lastOrderNumber', 'totalOrders', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(customerId);
+    }
+
+    // 5. Admin Registry
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (uid == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin() && isValidId(uid);
+    }
+
+    // 6. Store Contact Configuration (Public Read for Checkout/Footer, Admin Write)
+    match /storeConfig/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if false;
+      allow create, update: if isAdmin() &&
+        isValidId(configId) &&
+        isValidStoreConfig(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // 7. Connection Test Doc (Read-only check)
+    match /test/connection {
+      allow get: if true;
+    }
+  }
+}

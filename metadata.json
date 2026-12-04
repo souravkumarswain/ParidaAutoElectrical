@@ -1,0 +1,6 @@
+{
+  "name": "Parida Auto Electrical",
+  "description": "Real-time automotive electrical parts e-commerce catalog with vehicle make/year fitment search, customer reviews, admin inventory management, and instant WhatsApp and email order notifications.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

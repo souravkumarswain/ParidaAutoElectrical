@@ -1,0 +1,429 @@
+{
+  "entities": {
+    "Part": {
+      "title": "Auto Electrical Part",
+      "description": "Automotive electrical component or lighting assembly from the Parida Auto Electrical catalog.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Part display title"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Alternators",
+            "Starter Motors",
+            "Headlamps",
+            "Tail Lights",
+            "Fog Lamps",
+            "Horns & Relays",
+            "Sensors",
+            "Battery & Ignition"
+          ]
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "model": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "partNumber": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "catalogRef": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 60
+        },
+        "price": {
+          "type": "number"
+        },
+        "mrp": {
+          "type": "number"
+        },
+        "stockCount": {
+          "type": "number"
+        },
+        "voltage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "warranty": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 600
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 180000
+        },
+        "visualType": {
+          "type": "string",
+          "enum": [
+            "photo",
+            "fog_lamp",
+            "sensor_abs",
+            "sensor_o2",
+            "battery_terminal",
+            "ignition_coil",
+            "wiper_motor",
+            "fuse_box"
+          ]
+        },
+        "eligibleMakes": {
+          "type": "array"
+        },
+        "eligibleYears": {
+          "type": "array"
+        },
+        "eligibleVehicles": {
+          "type": "array"
+        },
+        "avgRating": {
+          "type": "number"
+        },
+        "reviewCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "category",
+        "brand",
+        "model",
+        "partNumber",
+        "catalogRef",
+        "price",
+        "mrp",
+        "stockCount",
+        "voltage",
+        "warranty",
+        "description",
+        "imageUrl",
+        "visualType",
+        "eligibleMakes",
+        "eligibleYears",
+        "eligibleVehicles",
+        "avgRating",
+        "reviewCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Review": {
+      "title": "Customer Part Review",
+      "description": "Verified customer fitment and quality review without PII.",
+      "type": "object",
+      "properties": {
+        "partId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "vehicleUsed": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "deviceType": {
+          "type": "string",
+          "enum": ["Mobile", "Tablet", "Desktop", "Field Technician App"]
+        },
+        "rating": {
+          "type": "number"
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 600
+        },
+        "verifiedBuyer": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "partId",
+        "userId",
+        "authorName",
+        "vehicleUsed",
+        "deviceType",
+        "rating",
+        "comment",
+        "verifiedBuyer",
+        "createdAt"
+      ]
+    },
+    "Order": {
+      "title": "Customer Order Inquiry",
+      "description": "Order submitted for owner WhatsApp/Email dispatch without online payment.",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "string",
+          "pattern": "^PAE-[0-9]{4}-[0-9]{4,6}$",
+          "maxLength": 24
+        },
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "customerPhone": {
+          "type": "string",
+          "pattern": "^[0-9]{10,15}$",
+          "maxLength": 15
+        },
+        "workshopName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "deliveryAddress": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 300
+        },
+        "fulfillmentType": {
+          "type": "string",
+          "enum": ["Delivery", "Store Pickup"]
+        },
+        "marketingOptIn": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "items": {
+          "type": "array"
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["New", "Confirmed", "Dispatched", "Completed", "Cancelled"]
+        },
+        "whatsappNotified": {
+          "type": "boolean"
+        },
+        "emailNotified": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderNumber",
+        "userId",
+        "customerName",
+        "customerPhone",
+        "workshopName",
+        "deliveryAddress",
+        "fulfillmentType",
+        "marketingOptIn",
+        "notes",
+        "items",
+        "totalAmount",
+        "status",
+        "whatsappNotified",
+        "emailNotified",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomerFootfall": {
+      "title": "Customer Footfall Record",
+      "description": "Mobile number and workshop record for personalized marketing and order tracking.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "pattern": "^[0-9]{10,15}$",
+          "maxLength": 15
+        },
+        "workshopName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "marketingOptIn": {
+          "type": "boolean"
+        },
+        "lastOrderNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 24
+        },
+        "totalOrders": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "phone",
+        "workshopName",
+        "marketingOptIn",
+        "lastOrderNumber",
+        "totalOrders",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "Admin Registry Entry",
+      "description": "Authorizes admin privileges for inventory and order management.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "manager"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "StoreConfig": {
+      "title": "Store Contact Configuration",
+      "description": "Public business contact info for Parida Auto Electrical WhatsApp and Email order routing.",
+      "type": "object",
+      "properties": {
+        "shopName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "ownerPhone": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 20
+        },
+        "ownerWhatsapp": {
+          "type": "string",
+          "pattern": "^[0-9]{10,15}$",
+          "maxLength": 15
+        },
+        "ownerEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 150
+        },
+        "address": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "shopName",
+        "ownerPhone",
+        "ownerWhatsapp",
+        "ownerEmail",
+        "address",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/parts/{partId}": {
+      "schema": { "$ref": "#/entities/Part" },
+      "description": "Real-time automotive electrical parts inventory catalog."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Public customer reviews without private PII."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "PII-protected customer order inquiries for owner WhatsApp/Email dispatch."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/CustomerFootfall" },
+      "description": "PII-protected customer footfall records for order tracking and personalized marketing."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin authorization list."
+    },
+    "/storeConfig/{configId}": {
+      "schema": { "$ref": "#/entities/StoreConfig" },
+      "description": "Parida Auto Electrical owner WhatsApp/Email/address metadata."
+    }
+  }
+}
