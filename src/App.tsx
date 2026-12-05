@@ -411,6 +411,14 @@ function StorefrontApp() {
     return activeParts.find((p) => p.id === inspectedPart.id) || inspectedPart;
   }, [inspectedPart, activeParts]);
 
+  const cartQtyByPartId = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const item of cart) {
+      map.set(item.part.id, item.qty);
+    }
+    return map;
+  }, [cart]);
+
   const handleSignIn = async () => {
     try {
       await signInWithPopup(auth, googleProvider);
@@ -912,8 +920,10 @@ function StorefrontApp() {
                           part={part}
                           liveRating={stats.avg}
                           liveReviewCount={stats.count}
+                          cartQty={cartQtyByPartId.get(part.id) || 0}
                           onInspect={(p) => setInspectedPart(p)}
                           onAddToCart={(p) => handleAddToCart(p, 1)}
+                          onUpdateCartQty={handleUpdateCartQty}
                         />
                       );
                     })}
