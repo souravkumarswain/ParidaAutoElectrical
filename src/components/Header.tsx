@@ -79,18 +79,24 @@ export function Header({ cartCount, activeView, onNavigate, onOpenCart }: Header
           <button
             type="button"
             onClick={onOpenCart}
-            className={`inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold text-white rounded-xl transition-all whitespace-nowrap shrink-0 min-h-[42px] cursor-pointer shadow-xs ${
+            aria-label={`Parts Bag (${cartCount})`}
+            className={`relative inline-flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:gap-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-semibold text-white rounded-xl transition-all whitespace-nowrap shrink-0 sm:min-h-[42px] cursor-pointer shadow-xs ${
               cartCount > 0
                 ? 'bg-[#ea580c] hover:bg-[#c2410c]'
                 : 'bg-[#0b3b8c] hover:bg-[#082c6b]'
             }`}
           >
             <ShoppingBag
-              className={`w-4 h-4 shrink-0 ${
+              className={`w-5 h-5 sm:w-4 sm:h-4 shrink-0 ${
                 cartCount > 0 ? 'text-white' : 'text-orange-300'
               }`}
             />
-            <span className="tabular-nums">Parts Bag ({cartCount})</span>
+            <span className="hidden sm:inline tabular-nums">Parts Bag ({cartCount})</span>
+            {cartCount > 0 && (
+              <span className="sm:hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#0b3b8c] text-white text-[10px] font-bold flex items-center justify-center tabular-nums border-2 border-white">
+                {cartCount}
+              </span>
+            )}
           </button>
 
           <button
