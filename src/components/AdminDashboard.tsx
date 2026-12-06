@@ -50,7 +50,10 @@ interface AdminDashboardProps {
   customers: CustomerFootfall[];
   adminTeam: AdminTeamMember[];
   storeConfig: StoreConfig;
+  signingIn?: boolean;
+  authError?: string | null;
   onSignIn: () => Promise<void>;
+  onRedirectSignIn?: () => Promise<void>;
   onSignOut: () => Promise<void>;
   onSeedCatalog: () => Promise<void>;
   onUpdatePart: (
@@ -186,7 +189,10 @@ export function AdminDashboard({
   customers,
   adminTeam,
   storeConfig,
+  signingIn = false,
+  authError = null,
   onSignIn,
+  onRedirectSignIn,
   onSignOut,
   onSeedCatalog,
   onUpdatePart,
@@ -283,11 +289,34 @@ export function AdminDashboard({
             </p>
             <button
               type="button"
+              disabled={signingIn}
               onClick={onSignIn}
-              className="w-full py-3 px-5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg min-h-[44px] cursor-pointer"
+              className="w-full py-3 px-5 bg-[#0b3b8c] hover:bg-[#082c6b] disabled:opacity-60 text-white text-sm font-semibold rounded-lg min-h-[44px] cursor-pointer transition-colors"
             >
-              Sign in with Google
+              {signingIn ? 'Signing in with Google...' : 'Sign in with Google'}
             </button>
+
+            {authError && (
+              <div
+                role="alert"
+                className="text-left rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800 space-y-2"
+              >
+                <div className="flex items-start gap-2">
+                  <ShieldAlert className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{authError}</p>
+                </div>
+                {onRedirectSignIn && typeof window !== 'undefined' && window.self === window.top && (
+                  <button
+                    type="button"
+                    disabled={signingIn}
+                    onClick={onRedirectSignIn}
+                    className="w-full py-2.5 px-4 bg-white border border-red-300 hover:bg-red-100 text-red-900 font-semibold rounded-lg min-h-[40px] cursor-pointer transition-colors"
+                  >
+                    Try Redirect Sign-In (No Popup Needed)
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </section>

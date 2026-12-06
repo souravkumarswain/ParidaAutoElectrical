@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import {
+  getRedirectResult,
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  type User,
+} from 'firebase/auth';
 import {
   collection,
   deleteDoc,
@@ -70,6 +77,8 @@ function StorefrontApp() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const autoSeededRef = useRef(false);
 
@@ -80,10 +89,42 @@ function StorefrontApp() {
     }, 3000);
   };
 
-  // 1. Auth State & Admin Role Resolution
+  const formatAuthError = (err: unknown): string => {
+    const code = (err as { code?: string })?.code || '';
+    const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+    const port =
+      typeof window !== 'undefined' && window.location.port ? `:${window.location.port}` : ':3000';
+    if (code === 'auth/unauthorized-domain') {
+      return `Domain "${host}" is not authorized in Firebase Authentication. Open http://localhost${port} or add "${host}" in Firebase Console -> Authentication -> Settings -> Authorized domains.`;
+    }
+    if (code === 'auth/popup-blocked') {
+      return 'Your browser blocked the Google Sign-In popup. Allow popups for this site or click "Try Redirect Sign-In" below.';
+    }
+    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+      return 'Google Sign-In popup was closed before signing in.';
+    }
+    if (code === 'auth/operation-not-supported-in-this-environment') {
+      return 'Google Sign-In requires running the local server via http://localhost (not file://) with cookies/storage enabled.';
+    }
+    if (code === 'auth/network-request-failed') {
+      return 'Network error while reaching Google Authentication. Please check your internet connection.';
+    }
+    return err instanceof Error ? err.message : 'Google Sign-In failed. Please try again.';
+  };
+
+  // 1. Auth State, Redirect Result & Admin Role Resolution
   useEffect(() => {
+    getRedirectResult(auth).catch((err) => {
+      const msg = formatAuthError(err);
+      setAuthError(msg);
+      showToast(msg);
+    });
+
     const unsub = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
+      if (nextUser) {
+        setAuthError(null);
+      }
       if (nextUser && nextUser.emailVerified) {
         const lowerEmail = (nextUser.email || '').trim().toLowerCase();
         if (lowerEmail === ADMIN_OWNER_EMAIL.toLowerCase()) {
@@ -420,10 +461,43 @@ function StorefrontApp() {
   }, [cart]);
 
   const handleSignIn = async () => {
+    setAuthError(null);
+    setSigningIn(true);
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
+      const code = (err as { code?: string })?.code || '';
+      const isTopWindow = typeof window !== 'undefined' && window.self === window.top;
+      if (code === 'auth/popup-blocked' && isTopWindow) {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectErr) {
+          const msg = formatAuthError(redirectErr);
+          setAuthError(msg);
+          showToast(msg);
+          return;
+        }
+      }
+      const msg = formatAuthError(err);
+      setAuthError(msg);
+      showToast(msg);
       console.error('Sign in failed:', err);
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handleRedirectSignIn = async () => {
+    setAuthError(null);
+    setSigningIn(true);
+    try {
+      await signInWithRedirect(auth, googleProvider);
+    } catch (err) {
+      const msg = formatAuthError(err);
+      setAuthError(msg);
+      showToast(msg);
+      setSigningIn(false);
     }
   };
 
@@ -818,7 +892,10 @@ function StorefrontApp() {
             customers={customers}
             adminTeam={adminTeam}
             storeConfig={storeConfig}
+            signingIn={signingIn}
+            authError={authError}
             onSignIn={handleSignIn}
+            onRedirectSignIn={handleRedirectSignIn}
             onSignOut={handleSignOut}
             onSeedCatalog={seedCatalogToFirestore}
             onUpdatePart={handleUpdatePart}

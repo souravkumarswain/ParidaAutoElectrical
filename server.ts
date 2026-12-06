@@ -228,7 +228,9 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Parida Auto Electrical server running on http://0.0.0.0:${PORT}`);
+    console.log(
+      `Parida Auto Electrical server running at http://localhost:${PORT} (listening on 0.0.0.0:${PORT})`
+    );
   });
 }
 
