@@ -79,6 +79,7 @@ function StorefrontApp() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [reviewsOpenSignal, setReviewsOpenSignal] = useState(0);
 
   const autoSeededRef = useRef(false);
 
@@ -855,6 +856,7 @@ function StorefrontApp() {
         document.getElementById('part-search')?.focus();
       }, 40);
     } else if (section === 'reviews') {
+      setReviewsOpenSignal((prev) => prev + 1);
       setTimeout(() => {
         document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth' });
       }, 40);
@@ -1012,6 +1014,7 @@ function StorefrontApp() {
             <ReviewsHubSection
               reviews={activeReviews}
               parts={activeParts}
+              openMobileSignal={reviewsOpenSignal}
               onInspectPart={(p) => setInspectedPart(p)}
             />
           </>

@@ -1,10 +1,20 @@
-import { useState } from 'react';
-import { Monitor, Smartphone, Tablet, Wrench, Star, ShieldCheck } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  Monitor,
+  Smartphone,
+  Tablet,
+  Wrench,
+  Star,
+  ShieldCheck,
+  ChevronDown,
+  ChevronUp,
+} from 'lucide-react';
 import type { DeviceType, Part, Review } from '../types';
 
 interface ReviewsHubSectionProps {
   reviews: Review[];
   parts: Part[];
+  openMobileSignal?: number;
   onInspectPart: (part: Part) => void;
 }
 
@@ -23,8 +33,20 @@ function DeviceBadge({ deviceType }: { deviceType: DeviceType }) {
   return <Monitor className="w-3.5 h-3.5 text-slate-500" />;
 }
 
-export function ReviewsHubSection({ reviews, parts, onInspectPart }: ReviewsHubSectionProps) {
+export function ReviewsHubSection({
+  reviews,
+  parts,
+  openMobileSignal = 0,
+  onInspectPart,
+}: ReviewsHubSectionProps) {
   const [deviceFilter, setDeviceFilter] = useState<'All' | DeviceType>('All');
+  const [mobileExpanded, setMobileExpanded] = useState(false);
+
+  useEffect(() => {
+    if (openMobileSignal > 0) {
+      setMobileExpanded(true);
+    }
+  }, [openMobileSignal]);
 
   const filteredReviews =
     deviceFilter === 'All' ? reviews : reviews.filter((r) => r.deviceType === deviceFilter);
@@ -32,13 +54,49 @@ export function ReviewsHubSection({ reviews, parts, onInspectPart }: ReviewsHubS
   const partMap = new Map(parts.map((p) => [p.id, p]));
 
   return (
-    <section id="reviews" className="py-12 border-t border-slate-200 bg-white">
+    <section id="reviews" className="py-6 md:py-12 border-t border-slate-200 bg-white">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
-          <div>
-            <h2 className="font-display text-2xl font-bold text-slate-900 tracking-tight">
-              Verified Reviews Across All Devices
-            </h2>
+        {/* Mobile Collapsible Toggle Button */}
+        <div className="md:hidden">
+          <button
+            type="button"
+            aria-expanded={mobileExpanded}
+            onClick={() => setMobileExpanded((prev) => !prev)}
+            className="w-full flex items-center justify-between gap-3 px-4 py-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-left transition-colors min-h-[48px] cursor-pointer"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Star className="w-4 h-4 fill-amber-500 text-amber-500 shrink-0" />
+              <div className="min-w-0">
+                <span className="block font-display text-sm font-bold text-[#0b3b8c] truncate">
+                  Verified Customer Reviews
+                </span>
+                <span className="block text-xs text-slate-500 tabular-nums">
+                  {reviews.length} workshop &amp; technician reviews
+                </span>
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0b3b8c] shrink-0">
+              {mobileExpanded ? (
+                <>
+                  <span>Hide</span>
+                  <ChevronUp className="w-4 h-4" />
+                </>
+              ) : (
+                <>
+                  <span>Show Reviews</span>
+                  <ChevronDown className="w-4 h-4" />
+                </>
+              )}
+            </span>
+          </button>
+        </div>
+
+        <div className={mobileExpanded ? 'block pt-5 md:pt-0' : 'hidden md:block'}>
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+            <div>
+              <h2 className="font-display text-2xl font-bold text-slate-900 tracking-tight">
+                Verified Reviews Across All Devices
+              </h2>
             <p className="text-sm text-slate-600 mt-1">
               Fitment feedback logged by workshop buyers and mobile field technicians on phones,
               tablets, and service bay desktops.
@@ -110,6 +168,7 @@ export function ReviewsHubSection({ reviews, parts, onInspectPart }: ReviewsHubS
               </article>
             );
           })}
+          </div>
         </div>
       </div>
     </section>
